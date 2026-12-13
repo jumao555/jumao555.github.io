@@ -1,13 +1,20 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, Link } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
+import { EffectsProvider } from './context/EffectsContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { SearchModal } from './components/SearchModal';
+import { Terminal } from './components/Terminal';
+import { BackToTop } from './components/BackToTop';
+import { CursorEffects } from './components/effects/CursorEffects';
+import { SnowEffect } from './components/effects/SnowEffect';
+import { CatPet } from './components/effects/CatPet';
 import { HomePage } from './pages/HomePage';
 import { PostDetailPage } from './pages/PostDetailPage';
 import { ArchivesPage } from './pages/ArchivesPage';
 import { ProjectsPage } from './pages/ProjectsPage';
+import { RoadmapPage } from './pages/RoadmapPage';
 import { AboutPage } from './pages/AboutPage';
 
 function ScrollToTop() {
@@ -64,8 +71,11 @@ function AppShell() {
       </div>
 
       <ScrollToTop />
+      <CursorEffects />
+      <SnowEffect />
       <Navbar onOpenSearch={() => setSearchOpen(true)} />
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <Terminal />
 
       <div className="flex-1">
         <Routes>
@@ -73,11 +83,14 @@ function AppShell() {
           <Route path="/posts/:slug" element={<PostDetailPage />} />
           <Route path="/archives" element={<ArchivesPage />} />
           <Route path="/projects" element={<ProjectsPage />} />
+          <Route path="/roadmap" element={<RoadmapPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </div>
 
+      <CatPet />
+      <BackToTop />
       <Footer />
     </div>
   );
@@ -86,9 +99,11 @@ function AppShell() {
 export default function App() {
   return (
     <ThemeProvider>
-      <BrowserRouter>
-        <AppShell />
-      </BrowserRouter>
+      <EffectsProvider>
+        <BrowserRouter>
+          <AppShell />
+        </BrowserRouter>
+      </EffectsProvider>
     </ThemeProvider>
   );
 }

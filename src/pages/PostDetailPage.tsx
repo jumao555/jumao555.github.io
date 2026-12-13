@@ -19,6 +19,7 @@ import {
   List,
 } from 'lucide-react';
 import { getAdjacentPosts, getPostBySlug } from '../lib/posts';
+import { GiscusComments } from '../components/GiscusComments';
 
 function extractText(node: React.ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
@@ -378,6 +379,11 @@ export function PostDetailPage() {
             )}
           </div>
         )}
+
+        {/* Giscus 评论区 */}
+        <div className="mt-6 xl:max-w-[calc(100%-292px)]">
+          <GiscusComments />
+        </div>
       </div>
     </>
   );

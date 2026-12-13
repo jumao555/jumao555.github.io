@@ -446,3 +446,234 @@
 .hljs-operator {
   color: #94a3b8;
 }
+
+/* =========================================================
+ * 趣味交互与视觉特效样式
+ * ========================================================= */
+
+/* 鼠标柔和聚光晕 & 弹性跟随圆环 */
+.cursor-glow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 380px;
+  height: 380px;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+  background: radial-gradient(
+    circle,
+    hsla(var(--hue), 90%, 62%, 0.16) 0%,
+    hsla(calc(var(--hue) + 36), 85%, 65%, 0.06) 42%,
+    transparent 70%
+  );
+  transition: opacity 0.25s ease;
+}
+
+.dark .cursor-glow {
+  background: radial-gradient(
+    circle,
+    hsla(var(--hue), 90%, 66%, 0.2) 0%,
+    hsla(calc(var(--hue) + 36), 85%, 65%, 0.07) 45%,
+    transparent 72%
+  );
+}
+
+.cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 69;
+  opacity: 0;
+  will-change: transform, opacity;
+  border: 1.5px solid hsla(var(--hue), 85%, 56%, 0.65);
+  background: hsla(var(--hue), 85%, 60%, 0.06);
+  transition: border-color 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
+}
+
+.cursor-ring.is-hovering {
+  border-color: hsla(var(--hue), 90%, 58%, 0.92);
+  background: hsla(var(--hue), 90%, 60%, 0.15);
+}
+
+/* 卡片 3D 倾斜与跟随高光 */
+.tilt-card {
+  --rx: 0deg;
+  --ry: 0deg;
+  --gx: 50%;
+  --gy: 50%;
+  transform: perspective(920px) rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease;
+}
+
+.tilt-card.is-tilting {
+  transition: transform 0.08s linear,
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease;
+  box-shadow: var(--shadow-card-hover);
+  border-color: var(--primary-border);
+}
+
+.tilt-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  background: radial-gradient(
+    320px circle at var(--gx) var(--gy),
+    hsla(var(--hue), 90%, 75%, 0.22),
+    transparent 65%
+  );
+}
+
+.dark .tilt-glare {
+  background: radial-gradient(
+    320px circle at var(--gx) var(--gy),
+    hsla(var(--hue), 90%, 72%, 0.16),
+    transparent 65%
+  );
+}
+
+.tilt-card.is-tilting .tilt-glare {
+  opacity: 1;
+}
+
+/* 打字机光标闪烁 */
+.typewriter-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 3px;
+  vertical-align: -0.15em;
+  background-color: currentColor;
+  border-radius: 1px;
+  animation: caretBlink 0.9s steps(2, start) infinite;
+}
+
+@keyframes caretBlink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+/* 猫咪桌宠尾巴、眨眼与呼噜动画 */
+.cat-tail {
+  transform-origin: 86px 94px;
+  animation: catTailWag 2.8s ease-in-out infinite;
+}
+
+.cat-eyes {
+  transform-origin: 60px 50px;
+  animation: catBlink 5.4s ease-in-out infinite;
+}
+
+.cat-zzz {
+  display: inline-block;
+  animation: catZzzFloat 2.4s ease-out infinite;
+}
+
+.cat-zzz-2 {
+  margin-left: 4px;
+  animation-delay: 0.9s;
+}
+
+@keyframes catTailWag {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes catBlink {
+  0%, 92%, 100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes catZzzFloat {
+  0% {
+    opacity: 0;
+    transform: translate(0, 4px) scale(0.8);
+  }
+  35% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(8px, -16px) scale(1.1);
+  }
+}
+
+/* 手机外框悬浮与屏幕微动画 */
+.phone-float {
+  animation: phoneFloat 5.2s ease-in-out infinite;
+}
+
+.phone-pulse {
+  animation: phonePulse 2.4s ease-out infinite;
+}
+
+.phone-spin-slow {
+  animation: spinSlow 16s linear infinite;
+}
+
+@keyframes phoneFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes phonePulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-float,
+  .phone-pulse,
+  .phone-spin-slow,
+  .cat-tail,
+  .cat-eyes,
+  .cat-zzz,
+  .typewriter-caret {
+    animation: none !important;
+  }
+}

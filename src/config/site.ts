@@ -19,6 +19,37 @@ export interface PresetHue {
   hue: number;
 }
 
+export interface AppShowcaseItem {
+  /** 对应 projects 中的项目名 */
+  project: string;
+  tagline: string;
+  highlights: string[];
+  /**
+   * App 截图路径（放在 public/images/screens/ 下，如 '/images/screens/sunny-1.jpg'）。
+   * 留空时会显示内置的示意界面。
+   */
+  screenshots: string[];
+  mock: 'tronclass' | 'sunnyweather';
+}
+
+export type RoadmapStatus = 'done' | 'doing' | 'todo';
+
+export interface RoadmapStage {
+  title: string;
+  status: RoadmapStatus;
+  period?: string;
+  items: string[];
+}
+
+export interface RoadmapTrack {
+  id: string;
+  name: string;
+  subtitle: string;
+  icon: 'android' | 'agent';
+  accentHue: number;
+  stages: RoadmapStage[];
+}
+
 export const SITE_CONFIG = {
   title: "Jumao's Space",
   subtitle: '在代码与光影之间，记录值得回味的思考与作品',
@@ -31,6 +62,25 @@ export const SITE_CONFIG = {
   heroBanner: '/images/hero-banner.jpg',
   defaultHue: 210,
   startYear: 2026,
+  /** 建站时间，用于页脚「本站已运行」 */
+  launchDate: '2026-11-24T15:30:00+08:00',
+  /** 首页打字机轮播标语 */
+  typingPhrases: [
+    '在代码与光影之间，记录值得回味的思考与作品',
+    '主攻 Android 客户端，用 Kotlin 打磨每一处细节',
+    '正在学习 AI Agent，让工具学会自己思考',
+    '记录踩过的坑，也记录成长的每一步',
+  ],
+  /**
+   * Giscus 评论配置（基于 GitHub Discussions）。
+   * repoId / categoryId 可在 https://giscus.app/zh-CN 生成，留空则不显示评论区。
+   */
+  giscus: {
+    repo: 'jumao555/jumao555.github.io',
+    repoId: 'R_kgDOQMhgmw',
+    category: 'Announcements',
+    categoryId: '',
+  },
   githubUsername: 'jumao555',
   email: '2124166371@qq.com',
   socials: [
@@ -99,6 +149,104 @@ export const SITE_CONFIG = {
       accentHue: 262,
     },
   ] as ProjectItem[],
+
+  appShowcase: [
+    {
+      project: 'TronClass-Plus',
+      tagline: '重邮同学的课堂签到好帮手',
+      highlights: ['CAS 统一身份认证适配', '二维码 / 数字 / 雷达签到', '手机端错误诊断与脱敏'],
+      screenshots: [],
+      mock: 'tronclass',
+    },
+    {
+      project: 'SunnyWeather',
+      tagline: '极简而清爽的 MVVM 天气应用',
+      highlights: ['城市搜索与地点记忆', '实时天气 + 未来多日预报', 'Retrofit + 协程 + LiveData'],
+      screenshots: [],
+      mock: 'sunnyweather',
+    },
+  ] as AppShowcaseItem[],
+
+  roadmap: [
+    {
+      id: 'android',
+      name: 'Android 客户端',
+      subtitle: '主方向 · 从入门到能独立交付一个完整 App',
+      icon: 'android',
+      accentHue: 140,
+      stages: [
+        {
+          title: 'Kotlin 与 Android 基础',
+          status: 'done',
+          items: ['Kotlin 语法与函数式编程', '四大组件与生命周期', '《第一行代码》通读'],
+        },
+        {
+          title: 'Jetpack 与 MVVM 架构',
+          status: 'done',
+          items: ['ViewModel / LiveData', 'Retrofit + Gson 网络请求', 'Kotlin 协程异步处理', '实战：SunnyWeather'],
+        },
+        {
+          title: '跨平台与真实项目',
+          status: 'done',
+          items: ['Flutter / Dart 开发', 'CAS 登录与 Cookie 会话', '实战：TronClass-Plus'],
+        },
+        {
+          title: 'Jetpack Compose 声明式 UI',
+          status: 'doing',
+          items: ['Compose 布局与状态管理', 'Flow / StateFlow', 'Material 3 设计规范'],
+        },
+        {
+          title: '工程化与性能优化',
+          status: 'todo',
+          items: ['Hilt 依赖注入', 'Room 本地数据库', '启动 / 内存 / 卡顿优化', '模块化与组件化'],
+        },
+        {
+          title: '深入 Framework',
+          status: 'todo',
+          items: ['Handler 消息机制', 'View 绘制与事件分发', 'Binder 与 AMS 原理'],
+        },
+      ],
+    },
+    {
+      id: 'agent',
+      name: 'AI Agent',
+      subtitle: '次方向 · 让大模型学会使用工具、完成任务',
+      icon: 'agent',
+      accentHue: 262,
+      stages: [
+        {
+          title: 'Python 基础',
+          status: 'done',
+          items: ['语法、异常与数据处理', '文件与 JSON 操作', 'SQLite 持久化'],
+        },
+        {
+          title: 'LLM API 与工具调用',
+          status: 'done',
+          items: ['Chat Completions 接口', 'Function Calling 设计', '工具参数校验与错误处理'],
+        },
+        {
+          title: 'Agent Loop 与状态管理',
+          status: 'done',
+          items: ['多轮推理循环与终止条件', '会话状态持久化', '实战：StudyAgent'],
+        },
+        {
+          title: 'RAG 检索增强',
+          status: 'doing',
+          items: ['关键词与向量检索', '文本分块与引用溯源', 'Embedding 与向量数据库'],
+        },
+        {
+          title: 'MCP 与多 Agent 协作',
+          status: 'todo',
+          items: ['MCP 协议与工具生态', '规划 / 执行 / 反思模式', '多 Agent 分工协作'],
+        },
+        {
+          title: '端侧 AI × Android',
+          status: 'todo',
+          items: ['在 App 中接入 Agent 能力', '端侧小模型推理', '让两个方向融合落地'],
+        },
+      ],
+    },
+  ] as RoadmapTrack[],
 
   techStack: [
     'Kotlin',

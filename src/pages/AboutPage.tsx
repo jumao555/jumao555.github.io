@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Github, Mail, MapPin, Sparkles, Code2, Compass } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
+import { GiscusComments } from '../components/GiscusComments';
 
 export function AboutPage() {
   return (
@@ -123,6 +124,15 @@ export function AboutPage() {
           </div>
         </motion.section>
       </div>
+
+      {/* 留言互动 */}
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.2 }}
+      >
+        <GiscusComments title="留言板" />
+      </motion.div>
     </div>
   );
 }

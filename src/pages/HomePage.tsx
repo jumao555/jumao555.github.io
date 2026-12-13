@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Sparkles, X, ArrowDown, BookOpen } from 'lucide-react';
+import { Sparkles, X, ArrowDown, BookOpen, Milestone } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 import { getAllPosts } from '../lib/posts';
 import { Sidebar } from '../components/Sidebar';
 import { PostCard } from '../components/PostCard';
+import { Typewriter } from '../components/Typewriter';
 
 export function HomePage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -62,8 +63,8 @@ export function HomePage() {
                 {SITE_CONFIG.title}
               </h1>
 
-              <p className="mt-3 text-sm sm:text-base md:text-[17px] text-white/90 leading-relaxed max-w-xl drop-shadow-sm">
-                {SITE_CONFIG.subtitle}
+              <p className="mt-3 text-sm sm:text-base md:text-[17px] text-white/90 leading-relaxed max-w-xl drop-shadow-sm min-h-[1.75em]">
+                <Typewriter phrases={SITE_CONFIG.typingPhrases} />
               </p>
 
               <div className="mt-5 flex items-center flex-wrap gap-3">
@@ -75,6 +76,13 @@ export function HomePage() {
                   <span>开始阅读</span>
                   <ArrowDown className="w-3.5 h-3.5 opacity-70" />
                 </a>
+                <Link
+                  to="/roadmap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/16 hover:bg-white/25 backdrop-blur-md border border-white/30 text-white text-xs sm:text-sm font-medium transition-all hover:-translate-y-0.5"
+                >
+                  <Milestone className="w-4 h-4" />
+                  <span>学习路线</span>
+                </Link>
                 <Link
                   to="/about"
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/16 hover:bg-white/25 backdrop-blur-md border border-white/30 text-white text-xs sm:text-sm font-medium transition-all hover:-translate-y-0.5"

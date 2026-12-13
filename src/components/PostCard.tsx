@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Calendar, Clock, Folder, Pin, ArrowUpRight, Hash } from 'lucide-react';
 import type { Post } from '../lib/posts';
+import { TiltCard } from './TiltCard';
 
 interface PostCardProps {
   post: Post;
@@ -14,12 +15,12 @@ export function PostCard({ post, index }: PostCardProps) {
       initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.36, delay: Math.min(index * 0.06, 0.3), ease: [0.22, 1, 0.36, 1] }}
-      className="glass-card glass-card-hover rounded-3xl overflow-hidden group"
     >
-      <Link
-        to={`/posts/${post.slug}`}
-        className={`flex flex-col ${post.cover ? 'md:flex-row' : ''} items-stretch`}
-      >
+      <TiltCard maxTilt={4} className="glass-card rounded-3xl overflow-hidden group relative">
+        <Link
+          to={`/posts/${post.slug}`}
+          className={`flex flex-col ${post.cover ? 'md:flex-row' : ''} items-stretch relative z-10`}
+        >
         {/* 主文字区域 */}
         <div className="flex-1 p-6 sm:p-7 flex flex-col justify-between min-w-0">
           <div>
@@ -89,7 +90,8 @@ export function PostCard({ post, index }: PostCardProps) {
             <div className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-black/10 to-transparent pointer-events-none" />
           </div>
         )}
-      </Link>
+        </Link>
+      </TiltCard>
     </motion.article>
   );
 }

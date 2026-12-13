@@ -11,11 +11,13 @@ import {
   Home,
   Archive,
   FolderGit2,
+  Milestone,
   User,
   RotateCcw,
 } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 import { useTheme } from '../context/ThemeContext';
+import { EffectsMenu } from './effects/EffectsMenu';
 
 interface NavbarProps {
   onOpenSearch: () => void;
@@ -25,6 +27,7 @@ const NAV_ITEMS = [
   { path: '/', label: '首页', icon: Home },
   { path: '/archives', label: '归档', icon: Archive },
   { path: '/projects', label: '项目', icon: FolderGit2 },
+  { path: '/roadmap', label: '路线', icon: Milestone },
   { path: '/about', label: '关于', icon: User },
 ];
 
@@ -129,6 +132,9 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
                 Ctrl K
               </kbd>
             </button>
+
+            {/* 趣味特效开关 */}
+            <EffectsMenu />
 
             {/* 调色盘选择器 */}
             <div className="relative" ref={paletteRef}>
