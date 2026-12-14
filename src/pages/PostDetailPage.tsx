@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { getAdjacentPosts, getPostBySlug } from '../lib/posts';
 import { GiscusComments } from '../components/GiscusComments';
+import { MermaidBlock } from '../components/MermaidBlock';
 
 function extractText(node: React.ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
@@ -41,6 +42,10 @@ function CodeBlock({ children }: { children?: React.ReactNode }) {
   }
 
   const rawCode = extractText(children).replace(/\n$/, '');
+
+  if (language === 'mermaid') {
+    return <MermaidBlock chart={rawCode} />;
+  }
 
   const handleCopy = async () => {
     try {
