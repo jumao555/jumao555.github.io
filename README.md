@@ -26,9 +26,9 @@ npm run dev
 # 交互式引导创建（推荐）
 npm run new
 
-# 命令行快捷创建（支持指定分类、标签、文件名、置顶）
+# 命令行快捷创建（category 支持 1-4 或版块名：1.技术专栏 2.学习笔记 3.踩坑实录 4.成长随笔）
 npm run new "Kotlin 协程入门笔记"
-npm run new "Jetpack Compose 布局实战" category=Android tags="Kotlin,Compose" slug=compose-layout
+npm run new "Handler 源码剖析" category=1 tags="Android,Framework" slug=handler-deep-dive
 ```
 
 也可以直接在 `src/content/posts/` 新建 `.md` 文件，顶部添加 Frontmatter 即可：

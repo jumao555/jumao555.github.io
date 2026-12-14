@@ -1,6 +1,18 @@
 import { useNavigate } from 'react-router-dom';
-import { Github, Mail, Globe, Rss, Folder, Tag, Sparkles } from 'lucide-react';
-import { SITE_CONFIG } from '../config/site';
+import {
+  Github,
+  Mail,
+  Globe,
+  Rss,
+  Folder,
+  Tag,
+  Sparkles,
+  Award,
+  BookOpen,
+  Bug,
+  Feather,
+} from 'lucide-react';
+import { SITE_CONFIG, type CategoryConfig } from '../config/site';
 import { getAllPosts, getCategories, getTags } from '../lib/posts';
 
 interface SidebarProps {
@@ -24,6 +36,19 @@ export function Sidebar({ activeCategory, activeTag }: SidebarProps) {
         return <Rss className="w-4 h-4" />;
       default:
         return <Globe className="w-4 h-4" />;
+    }
+  };
+
+  const renderCategoryIcon = (icon: CategoryConfig['icon']) => {
+    switch (icon) {
+      case 'sparkles':
+        return <Award className="w-3.5 h-3.5 text-accent shrink-0" />;
+      case 'bug':
+        return <Bug className="w-3.5 h-3.5 text-accent/85 shrink-0" />;
+      case 'feather':
+        return <Feather className="w-3.5 h-3.5 text-accent/85 shrink-0" />;
+      default:
+        return <BookOpen className="w-3.5 h-3.5 text-accent/85 shrink-0" />;
     }
   };
 
@@ -132,6 +157,7 @@ export function Sidebar({ activeCategory, activeTag }: SidebarProps) {
                 <button
                   key={cat.name}
                   type="button"
+                  title={cat.description}
                   onClick={() =>
                     navigate(
                       active ? '/' : `/?category=${encodeURIComponent(cat.name)}`
@@ -143,9 +169,12 @@ export function Sidebar({ activeCategory, activeTag }: SidebarProps) {
                       : 'text-[var(--text-secondary)] hover:bg-black/4 dark:hover:bg-white/6 hover:text-[var(--text-primary)] hover:pl-4'
                   }`}
                 >
-                  <span>{cat.name}</span>
+                  <span className="inline-flex items-center gap-2 min-w-0 truncate">
+                    {renderCategoryIcon(cat.icon)}
+                    <span className="truncate">{cat.name}</span>
+                  </span>
                   <span
-                    className={`text-xs font-mono-code px-2 py-0.5 rounded-lg ${
+                    className={`text-xs font-mono-code px-2 py-0.5 rounded-lg shrink-0 ${
                       active
                         ? 'bg-accent text-white'
                         : 'bg-black/5 dark:bg-white/8 text-[var(--text-muted)]'

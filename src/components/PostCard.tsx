@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Calendar, Clock, Folder, Pin, ArrowUpRight, Hash } from 'lucide-react';
-import type { Post } from '../lib/posts';
+import { Calendar, Clock, Folder, Pin, ArrowUpRight, Hash, Award } from 'lucide-react';
+import { isFeaturedCategory, type Post } from '../lib/posts';
 import { TiltCard } from './TiltCard';
 
 interface PostCardProps {
@@ -32,14 +32,22 @@ export function PostCard({ post, index }: PostCardProps) {
                   置顶
                 </span>
               )}
+              {isFeaturedCategory(post.category) && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-accent text-white font-medium shadow-xs">
+                  <Award className="w-3 h-3" />
+                  {post.category}
+                </span>
+              )}
               <span className="inline-flex items-center gap-1.5 font-mono-code">
                 <Calendar className="w-3.5 h-3.5 text-accent/80" />
                 {post.date}
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Folder className="w-3.5 h-3.5 text-accent/80" />
-                {post.category}
-              </span>
+              {!isFeaturedCategory(post.category) && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Folder className="w-3.5 h-3.5 text-accent/80" />
+                  {post.category}
+                </span>
+              )}
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-accent/80" />
                 约 {post.readingMinutes} 分钟

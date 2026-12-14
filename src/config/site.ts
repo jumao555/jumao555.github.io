@@ -19,6 +19,16 @@ export interface PresetHue {
   hue: number;
 }
 
+export interface CategoryConfig {
+  name: string;
+  description: string;
+  icon: 'sparkles' | 'book' | 'bug' | 'feather';
+  /** 是否为首页优先展示的「精选技术专栏」 */
+  featured?: boolean;
+  /** 排序权重：数值越大越靠前 */
+  priority: number;
+}
+
 export interface AppShowcaseItem {
   /** 对应 projects 中的项目名 */
   project: string;
@@ -108,6 +118,35 @@ export const SITE_CONFIG = {
     { name: '暮光紫', hue: 262 },
     { name: '琥珀橙', hue: 28 },
   ] as PresetHue[],
+
+  /** 博客固定文章大版块（修改此处可全站同步：首页、侧边栏、归档页） */
+  categories: [
+    {
+      name: '技术专栏',
+      description: '成体系的原理剖析、架构实践、性能调优与项目复盘',
+      icon: 'sparkles',
+      featured: true,
+      priority: 100,
+    },
+    {
+      name: '学习笔记',
+      description: '系统记录 Android 客户端与 AI Agent 的知识积累',
+      icon: 'book',
+      priority: 0,
+    },
+    {
+      name: '踩坑实录',
+      description: '真实报错现场、排查思路与根因总结',
+      icon: 'bug',
+      priority: 0,
+    },
+    {
+      name: '成长随笔',
+      description: '阶段复盘、学习方法与个人思考感悟',
+      icon: 'feather',
+      priority: 0,
+    },
+  ] as CategoryConfig[],
 
   projects: [
     {

@@ -1,3 +1,5 @@
+import { SITE_CONFIG, type CategoryConfig } from '../config/site';
+
 export interface TocHeading {
   id: string;
   text: string;
@@ -122,6 +124,22 @@ function countWords(markdown: string): number {
   return cnChars + enWords;
 }
 
+const categoryConfigMap = new Map<string, CategoryConfig>(
+  SITE_CONFIG.categories.map((cat) => [cat.name, cat])
+);
+
+export function getCategoryMeta(category: string): CategoryConfig | undefined {
+  return categoryConfigMap.get(category);
+}
+
+export function isFeaturedCategory(category: string): boolean {
+  return Boolean(categoryConfigMap.get(category)?.featured);
+}
+
+function getCategoryPriority(category: string): number {
+  return categoryConfigMap.get(category)?.priority ?? 0;
+}
+
 const parsedPosts: Post[] = Object.entries(rawModules)
   .map(([filePath, raw]) => {
     const fileName = filePath.split('/').pop() ?? 'untitled.md';
@@ -135,7 +153,7 @@ const parsedPosts: Post[] = Object.entries(rawModules)
       title: String(data.title || slug),
       date: String(data.date || '2026-11-24'),
       summary: String(data.summary || content.slice(0, 110).replace(/\n/g, ' ') + '...'),
-      category: String(data.category || '随笔'),
+      category: String(data.category || '学习笔记'),
       tags: Array.isArray(data.tags) ? data.tags : [],
       cover: data.cover ? String(data.cover) : undefined,
       pinned: Boolean(data.pinned),
@@ -148,11 +166,17 @@ const parsedPosts: Post[] = Object.entries(rawModules)
   .sort((a, b) => {
     if (a.pinned && !b.pinned) return -1;
     if (!a.pinned && b.pinned) return 1;
+    const priorityDiff = getCategoryPriority(b.category) - getCategoryPriority(a.category);
+    if (priorityDiff !== 0) return priorityDiff;
     return b.date.localeCompare(a.date);
   });
 
 export function getAllPosts(): Post[] {
   return parsedPosts;
+}
+
+export function getFeaturedPosts(): Post[] {
+  return parsedPosts.filter((p) => isFeaturedCategory(p.category));
 }
 
 export function getPostBySlug(slug: string): Post | undefined {
@@ -168,14 +192,42 @@ export function getAdjacentPosts(slug: string): { prev?: Post; next?: Post } {
   };
 }
 
-export function getCategories(): { name: string; count: number }[] {
-  const map = new Map<string, number>();
+export interface CategorySummary {
+  name: string;
+  description: string;
+  icon: CategoryConfig['icon'];
+  featured?: boolean;
+  count: number;
+}
+
+export function getCategories(): CategorySummary[] {
+  const countMap = new Map<string, number>();
   for (const post of parsedPosts) {
-    map.set(post.category, (map.get(post.category) || 0) + 1);
+    countMap.set(post.category, (countMap.get(post.category) || 0) + 1);
   }
-  return Array.from(map.entries())
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count);
+
+  // 先按 site.ts 中配置的固定版块顺序输出（即便 0 篇也保留）
+  const result: CategorySummary[] = SITE_CONFIG.categories.map((cat) => ({
+    name: cat.name,
+    description: cat.description,
+    icon: cat.icon,
+    featured: cat.featured,
+    count: countMap.get(cat.name) || 0,
+  }));
+
+  // 兼容文章中可能存在的其他自定义分类
+  for (const [name, count] of countMap.entries()) {
+    if (!categoryConfigMap.has(name)) {
+      result.push({
+        name,
+        description: '',
+        icon: 'book',
+        count,
+      });
+    }
+  }
+
+  return result;
 }
 
 export function getTags(): { name: string; count: number }[] {

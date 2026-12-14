@@ -1,18 +1,46 @@
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Sparkles, X, ArrowDown, BookOpen, Milestone } from 'lucide-react';
-import { SITE_CONFIG } from '../config/site';
-import { getAllPosts } from '../lib/posts';
+import {
+  Sparkles,
+  X,
+  ArrowDown,
+  BookOpen,
+  Milestone,
+  Award,
+  Bug,
+  Feather,
+  Layers,
+  ArrowUpRight,
+} from 'lucide-react';
+import { SITE_CONFIG, type CategoryConfig } from '../config/site';
+import { getAllPosts, getCategories, getCategoryMeta, getFeaturedPosts } from '../lib/posts';
 import { Sidebar } from '../components/Sidebar';
 import { PostCard } from '../components/PostCard';
 import { Typewriter } from '../components/Typewriter';
+import { TiltCard } from '../components/TiltCard';
+
+function renderCategoryIcon(icon: CategoryConfig['icon'], className = 'w-3.5 h-3.5') {
+  switch (icon) {
+    case 'sparkles':
+      return <Award className={className} />;
+    case 'bug':
+      return <Bug className={className} />;
+    case 'feather':
+      return <Feather className={className} />;
+    default:
+      return <BookOpen className={className} />;
+  }
+}
 
 export function HomePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeCategory = searchParams.get('category');
   const activeTag = searchParams.get('tag');
   const allPosts = getAllPosts();
+  const categories = getCategories();
+  const featuredPosts = getFeaturedPosts();
+  const activeCategoryMeta = activeCategory ? getCategoryMeta(activeCategory) : undefined;
 
   const filteredPosts = useMemo(() => {
     return allPosts.filter((post) => {
@@ -21,6 +49,16 @@ export function HomePage() {
       return true;
     });
   }, [allPosts, activeCategory, activeTag]);
+
+  const showFeaturedSection = !activeCategory && !activeTag && featuredPosts.length > 0;
+
+  const selectCategory = (categoryName: string | null) => {
+    if (!categoryName) {
+      setSearchParams({});
+    } else {
+      setSearchParams({ category: categoryName });
+    }
+  };
 
   const clearFilter = () => {
     setSearchParams({});
@@ -107,25 +145,145 @@ export function HomePage() {
 
         {/* 右侧文章列表流 */}
         <main className="order-1 lg:order-2 space-y-5 min-w-0">
-          {/* 当前筛选状态提示 */}
-          {(activeCategory || activeTag) && (
+          {/* 方案 A 上半区：精选「技术专栏」代表作（0 篇时自动隐藏，有文章时自动浮现于首页最上方） */}
+          {showFeaturedSection && (
+            <motion.section
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4 }}
+              className="glass-card rounded-3xl p-5 sm:p-6 border border-accent/30 relative overflow-hidden"
+            >
+              <div
+                className="absolute -top-16 -right-16 w-48 h-48 rounded-full blur-3xl opacity-25 pointer-events-none"
+                style={{ backgroundColor: 'hsl(var(--hue), 85%, 60%)' }}
+              />
+              <div className="relative flex items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-2">
+                  <span className="w-8 h-8 rounded-xl bg-accent text-white flex items-center justify-center shadow-sm">
+                    <Award className="w-4 h-4" />
+                  </span>
+                  <div>
+                    <h2 className="text-base font-bold text-[var(--text-primary)] leading-tight">
+                      技术专栏 · 精选代表作
+                    </h2>
+                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                      成体系的原理剖析、架构实践与项目复盘
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => selectCategory('技术专栏')}
+                  className="text-xs font-medium text-accent hover:underline cursor-pointer shrink-0"
+                >
+                  全部 {featuredPosts.length} 篇 →
+                </button>
+              </div>
+
+              <div
+                className={`relative grid grid-cols-1 ${
+                  featuredPosts.length > 1 ? 'md:grid-cols-2' : ''
+                } gap-3.5`}
+              >
+                {featuredPosts.slice(0, 4).map((post) => (
+                  <TiltCard
+                    key={post.slug}
+                    maxTilt={4}
+                    className="rounded-2xl bg-black/[0.03] dark:bg-white/[0.05] border border-[var(--border-subtle)] hover:border-accent/40 transition-colors relative overflow-hidden"
+                  >
+                    <Link
+                      to={`/posts/${post.slug}`}
+                      className="block p-4 h-full relative z-10 group"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono-code text-[var(--text-muted)]">
+                        <span className="px-2 py-0.5 rounded-md bg-accent-soft text-accent font-sans font-medium">
+                          精选技术
+                        </span>
+                        <span>{post.date}</span>
+                      </div>
+                      <h3 className="mt-2.5 text-[15px] font-bold text-[var(--text-primary)] group-hover:text-accent transition-colors line-clamp-1">
+                        {post.title}
+                      </h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] line-clamp-2">
+                        {post.summary}
+                      </p>
+                      <div className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-accent">
+                        <span>阅读全文</span>
+                        <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                      </div>
+                    </Link>
+                  </TiltCard>
+                ))}
+              </div>
+            </motion.section>
+          )}
+
+          {/* 方案 A 下半区顶部：固定大版块切换 Tab */}
+          <div className="glass-card rounded-2xl p-2 flex items-center gap-1.5 overflow-x-auto">
+            <button
+              type="button"
+              onClick={() => selectCategory(null)}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all cursor-pointer ${
+                !activeCategory && !activeTag
+                  ? 'bg-accent text-white shadow-sm'
+                  : 'text-[var(--text-secondary)] hover:bg-black/4 dark:hover:bg-white/6 hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>全部</span>
+              <span
+                className={`text-[11px] font-mono-code px-1.5 py-0.5 rounded-md ${
+                  !activeCategory && !activeTag
+                    ? 'bg-white/20 text-white'
+                    : 'bg-black/5 dark:bg-white/8 text-[var(--text-muted)]'
+                }`}
+              >
+                {allPosts.length}
+              </span>
+            </button>
+
+            {categories.map((cat) => {
+              const active = activeCategory === cat.name;
+              return (
+                <button
+                  key={cat.name}
+                  type="button"
+                  onClick={() => selectCategory(active ? null : cat.name)}
+                  title={cat.description}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all cursor-pointer ${
+                    active
+                      ? 'bg-accent text-white shadow-sm'
+                      : 'text-[var(--text-secondary)] hover:bg-black/4 dark:hover:bg-white/6 hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {renderCategoryIcon(cat.icon)}
+                  <span>{cat.name}</span>
+                  <span
+                    className={`text-[11px] font-mono-code px-1.5 py-0.5 rounded-md ${
+                      active
+                        ? 'bg-white/20 text-white'
+                        : 'bg-black/5 dark:bg-white/8 text-[var(--text-muted)]'
+                    }`}
+                  >
+                    {cat.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 当前标签筛选提示（选中标签时额外显示） */}
+          {activeTag && (
             <motion.div
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               className="glass-card rounded-2xl px-5 py-3.5 flex items-center justify-between gap-3"
             >
               <div className="text-sm text-[var(--text-secondary)] flex items-center gap-2 flex-wrap">
-                <span>正在浏览</span>
-                {activeCategory && (
-                  <span className="px-2.5 py-0.5 rounded-lg bg-accent-soft text-accent font-medium">
-                    分类：{activeCategory}
-                  </span>
-                )}
-                {activeTag && (
-                  <span className="px-2.5 py-0.5 rounded-lg bg-accent-soft text-accent font-medium">
-                    标签：#{activeTag}
-                  </span>
-                )}
+                <span>正在浏览标签</span>
+                <span className="px-2.5 py-0.5 rounded-lg bg-accent-soft text-accent font-medium">
+                  #{activeTag}
+                </span>
                 <span className="text-xs text-[var(--text-muted)]">
                   （共 {filteredPosts.length} 篇）
                 </span>
@@ -144,11 +302,18 @@ export function HomePage() {
           {/* 文章流 */}
           {filteredPosts.length === 0 ? (
             <div className="glass-card rounded-3xl p-12 text-center">
-              <p className="text-[var(--text-secondary)] text-sm">
+              <p className="text-[var(--text-primary)] font-medium text-sm">
                 {allPosts.length === 0
                   ? '暂时还没有发布文章，新的思考正在路上 ✨'
-                  : '当前筛选条件下还没有文章。'}
+                  : activeCategory
+                    ? `「${activeCategory}」版块暂时还没有文章`
+                    : '当前筛选条件下还没有文章。'}
               </p>
+              {activeCategoryMeta?.description && (
+                <p className="mt-2 text-xs text-[var(--text-muted)]">
+                  {activeCategoryMeta.description}
+                </p>
+              )}
               {allPosts.length > 0 && (
                 <button
                   type="button"

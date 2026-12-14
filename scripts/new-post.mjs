@@ -9,6 +9,25 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const POSTS_DIR = path.resolve(__dirname, '../src/content/posts');
 
+// 与 src/config/site.ts 中的 SITE_CONFIG.categories 保持同步
+const PRESET_CATEGORIES = [
+  { name: '技术专栏', desc: '成体系的原理剖析、架构实践、性能调优与项目复盘' },
+  { name: '学习笔记', desc: '系统记录 Android 客户端与 AI Agent 的知识积累' },
+  { name: '踩坑实录', desc: '真实报错现场、排查思路与根因总结' },
+  { name: '成长随笔', desc: '阶段复盘、学习方法与个人思考感悟' },
+];
+const DEFAULT_CATEGORY_INDEX = 1; // 默认「学习笔记」
+
+function resolveCategory(raw) {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return PRESET_CATEGORIES[DEFAULT_CATEGORY_INDEX].name;
+  const num = Number(trimmed);
+  if (Number.isInteger(num) && num >= 1 && num <= PRESET_CATEGORIES.length) {
+    return PRESET_CATEGORIES[num - 1].name;
+  }
+  return trimmed;
+}
+
 function formatToday() {
   const now = new Date();
   const y = now.getFullYear();
@@ -52,16 +71,17 @@ function printHelp() {
   npm run new "文章标题" [选项]            命令行快捷创建新文章
 
 选项（兼容 PowerShell / CMD / Bash，无需额外加 --）：
-  category=<分类>    或 -c <分类>          文章分类（默认：Android）
-  tags=<标签>        或 -t <标签>          文章标签，用逗号分隔，例如 tags="Kotlin,Compose"
-  slug=<文件名>      或 -s <文件名>        自定义文件名（不含 .md 后缀）
-  summary=<摘要>     或 --summary <摘要>   文章摘要
-  pinned=true        或 --pinned           设为置顶文章
-  help               或 --help             显示帮助信息
+  category=<分类|1-4> 或 -c <分类>         文章版块（1.技术专栏 2.学习笔记 3.踩坑实录 4.成长随笔，默认：学习笔记）
+  tags=<标签>         或 -t <标签>         文章标签，用逗号分隔，例如 tags="Android,Kotlin"
+  slug=<文件名>       或 -s <文件名>       自定义文件名（不含 .md 后缀）
+  summary=<摘要>      或 --summary <摘要>  文章摘要
+  pinned=true         或 --pinned          设为置顶文章
+  help                或 --help            显示帮助信息
 
 示例：
   npm run new "Kotlin 协程入门笔记"
-  npm run new "Jetpack Compose 布局实战" category=Android tags="Kotlin,Compose" slug=compose-layout
+  npm run new "Handler 消息机制源码剖析" category=1 tags="Android,Framework" slug=handler-deep-dive
+  npm run new "Jetpack Compose 布局实战" category=学习笔记 tags="Android,Compose" slug=compose-layout
 `);
 }
 
@@ -121,13 +141,18 @@ async function promptInteractive(initial) {
       if (!title) console.log('  ↳ 标题不能为空，请重新输入。');
     }
 
+    console.log('\n请选择文章版块分类：');
+    PRESET_CATEGORIES.forEach((cat, idx) => {
+      const marker = idx === DEFAULT_CATEGORY_INDEX ? '（默认）' : '';
+      console.log(`  ${idx + 1}. ${cat.name}${marker} - ${cat.desc}`);
+    });
     const categoryInput = (
-      await rl.question('文章分类 [Android / AI Agent / 随笔]（默认 Android）：')
+      await rl.question(`输入编号 1-${PRESET_CATEGORIES.length} 或自定义名称（默认 ${DEFAULT_CATEGORY_INDEX + 1}）：`)
     ).trim();
-    const category = categoryInput || 'Android';
+    const category = resolveCategory(categoryInput);
 
     const tagsInput = (
-      await rl.question('文章标签（用逗号分隔，可留空，例如 Kotlin,MVVM）：')
+      await rl.question('文章标签（用逗号分隔，如 Android,Kotlin,Room，可留空）：')
     ).trim();
 
     const summary = (await rl.question('一句话摘要（可留空，留空会自动截取正文）：')).trim();
@@ -204,7 +229,7 @@ async function main() {
   if (args.title) {
     meta = {
       title: args.title,
-      category: args.category || 'Android',
+      category: resolveCategory(args.category),
       tags: parseTags(args.tags),
       summary: args.summary.trim(),
       slug: args.slug ? toSafeSlug(args.slug, dateStr) : toSafeSlug(args.title, dateStr),

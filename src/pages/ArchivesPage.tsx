@@ -82,7 +82,9 @@ export function ArchivesPage() {
         <div className="space-y-9">
           {groupedByYear.length === 0 ? (
             <p className="text-sm text-[var(--text-muted)] py-6 text-center">
-              暂时还没有可归档的文章。
+              {selectedCategory === '全部'
+                ? '暂时还没有可归档的文章。'
+                : `「${selectedCategory}」版块暂时还没有归档文章。`}
             </p>
           ) : (
             groupedByYear.map(([year, posts]) => (
