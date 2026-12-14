@@ -373,6 +373,23 @@
   max-width: 100%;
 }
 
+/* Mermaid 图表独立绘制层并屏蔽文章正文样式污染 */
+.mermaid-diagram {
+  contain: layout style paint;
+  transform: translateZ(0);
+}
+
+.prose-article .mermaid-diagram img {
+  margin: 0 auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.prose-article .mermaid-diagram p {
+  margin: 0;
+  line-height: 1.4;
+}
+
 .prose-article table {
   width: 100%;
   margin: 1.5rem 0;

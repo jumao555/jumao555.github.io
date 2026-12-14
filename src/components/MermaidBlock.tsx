@@ -6,13 +6,52 @@ interface MermaidBlockProps {
   chart: string;
 }
 
-/** 按「主题 + 图表源码」缓存渲染后的 SVG，避免重复计算与闪烁 */
-const svgCache = new Map<string, string>();
+interface CachedDiagram {
+  /** 纯 SVG 转成的 Blob URL（浏览器按静态矢量图渲染，滚动与叠加动效时绝对不抖动） */
+  imgUrl: string | null;
+  /** 兜底内联 SVG（当图表包含 foreignObject 时使用） */
+  rawSvg: string;
+}
+
+/** 按「主题 + 图表源码」持久缓存渲染结果，避免重复计算与闪烁 */
+const diagramCache = new Map<string, CachedDiagram>();
+
+function buildCachedDiagram(renderedSvg: string): CachedDiagram {
+  // 补齐 xmlns 并将未自闭合的 <br> 规范为 XML 合法形式
+  let normalizedSvg = renderedSvg.includes('xmlns=')
+    ? renderedSvg
+    : renderedSvg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  normalizedSvg = normalizedSvg.replace(/<br\s*>/gi, '<br/>');
+
+  // 含 foreignObject 的 SVG 在 <img> 中会被浏览器安全策略忽略，自动回退内联 SVG
+  if (/<foreignObject/i.test(normalizedSvg)) {
+    return { imgUrl: null, rawSvg: normalizedSvg };
+  }
+
+  // 从 viewBox 提取精确固有宽高写入根 <svg>，防止 <img> 在 flex 容器下被压成 0px 或 300x150
+  const vbMatch = normalizedSvg.match(/viewBox="[\d.\s-]+\s+([\d.]+)\s+([\d.]+)"/i);
+  if (vbMatch) {
+    const vbWidth = Math.ceil(Number(vbMatch[1]));
+    const vbHeight = Math.ceil(Number(vbMatch[2]));
+    if (vbWidth > 0 && vbHeight > 0) {
+      normalizedSvg = normalizedSvg.replace(/<svg\b([^>]*)>/i, (_full, attrs: string) => {
+        const cleaned = attrs
+          .replace(/\s+width="[^"]*"/gi, '')
+          .replace(/\s+height="[^"]*"/gi, '');
+        return `<svg${cleaned} width="${vbWidth}" height="${vbHeight}">`;
+      });
+    }
+  }
+
+  const blob = new Blob([normalizedSvg], { type: 'image/svg+xml;charset=utf-8' });
+  const imgUrl = URL.createObjectURL(blob);
+  return { imgUrl, rawSvg: normalizedSvg };
+}
 
 /**
- * 按需加载 Mermaid 并将代码块渲染为自适应亮 / 暗主题的 SVG 图表：
- * - 首屏零体积开销（仅当文章包含 mermaid 代码块时动态 import）
- * - 自动跟随博客明暗主题重新渲染，并带内存缓存防止反复闪烁
+ * 按需加载 Mermaid 并将代码块渲染为自适应亮 / 暗主题的稳定矢量图表：
+ * - 关闭 htmlLabels 使用纯原生 SVG 文本，并通过 Blob URL 静态图像化，彻底消除滚动及上层动效引起的抖动
+ * - 自动跟随博客明暗主题切换并带内存缓存
  * - 支持在「图表视图」和「源码视图」间切换并一键复制
  */
 export const MermaidBlock = React.memo(function MermaidBlock({ chart }: MermaidBlockProps) {
@@ -20,18 +59,20 @@ export const MermaidBlock = React.memo(function MermaidBlock({ chart }: MermaidB
   const rawId = useId();
   const safeBaseId = `mermaid-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const cacheKey = `${isDark ? 'dark' : 'light'}:${chart}`;
-  const cachedSvg = svgCache.get(cacheKey) ?? '';
+  const initialHit = diagramCache.get(cacheKey) ?? null;
 
-  const [svg, setSvg] = useState<string>(cachedSvg);
+  const [diagram, setDiagram] = useState<CachedDiagram | null>(initialHit);
+  const [imgFallback, setImgFallback] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
-  const [loading, setLoading] = useState<boolean>(!cachedSvg);
+  const [loading, setLoading] = useState<boolean>(!initialHit);
   const [showCode, setShowCode] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
 
   useEffect(() => {
-    const hit = svgCache.get(cacheKey);
+    const hit = diagramCache.get(cacheKey);
+    setImgFallback(false);
     if (hit) {
-      setSvg(hit);
+      setDiagram(hit);
       setError('');
       setLoading(false);
       return;
@@ -39,29 +80,31 @@ export const MermaidBlock = React.memo(function MermaidBlock({ chart }: MermaidB
 
     let cancelled = false;
     setError('');
-    setLoading((prev) => (svg ? prev : true));
+    setLoading((prev) => (diagram ? prev : true));
 
     (async () => {
       try {
         const { default: mermaid } = await import('mermaid');
         mermaid.initialize({
           startOnLoad: false,
-          securityLevel: 'loose',
+          securityLevel: 'strict',
+          htmlLabels: false,
           theme: isDark ? 'dark' : 'default',
-          fontFamily: "'Inter', 'Noto Sans SC', sans-serif",
+          fontFamily: "'PingFang SC', 'Microsoft YaHei', 'Inter', sans-serif",
           flowchart: {
             useMaxWidth: true,
-            htmlLabels: true,
+            htmlLabels: false,
             curve: 'basis',
           },
         });
 
-        // 每次主题切换使用不同 renderId，避免缓存冲突
         const renderId = `${safeBaseId}-${isDark ? 'dark' : 'light'}-${Date.now()}`;
         const { svg: renderedSvg } = await mermaid.render(renderId, chart);
-        svgCache.set(cacheKey, renderedSvg);
+        const built = buildCachedDiagram(renderedSvg);
+        diagramCache.set(cacheKey, built);
+
         if (!cancelled) {
-          setSvg(renderedSvg);
+          setDiagram(built);
           setLoading(false);
         }
       } catch (err) {
@@ -148,14 +191,24 @@ export const MermaidBlock = React.memo(function MermaidBlock({ chart }: MermaidB
             <code>{chart}</code>
           </pre>
         </div>
-      ) : loading ? (
+      ) : loading || !diagram ? (
         <div className="py-10 text-center text-xs text-[var(--text-muted)]">
           正在渲染流程图...
+        </div>
+      ) : diagram.imgUrl && !imgFallback ? (
+        <div className="mermaid-diagram p-4 sm:p-6 overflow-x-auto flex justify-center">
+          <img
+            src={diagram.imgUrl}
+            alt="Mermaid 流程图"
+            draggable={false}
+            onError={() => setImgFallback(true)}
+            className="block max-w-full h-auto select-none"
+          />
         </div>
       ) : (
         <div
           className="mermaid-diagram p-4 sm:p-6 overflow-x-auto flex justify-center [&>svg]:max-w-full [&>svg]:h-auto"
-          dangerouslySetInnerHTML={{ __html: svg }}
+          dangerouslySetInnerHTML={{ __html: diagram.rawSvg }}
         />
       )}
     </div>
