@@ -19,6 +19,7 @@ import { Sidebar } from '../components/Sidebar';
 import { PostCard } from '../components/PostCard';
 import { Typewriter } from '../components/Typewriter';
 import { TiltCard } from '../components/TiltCard';
+import { HeroBackdrop } from '../components/HeroBackdrop';
 
 function renderCategoryIcon(icon: CategoryConfig['icon'], className = 'w-3.5 h-3.5') {
   switch (icon) {
@@ -66,64 +67,51 @@ export function HomePage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-22 sm:pt-24">
-      {/* 顶部通透风景 Hero Banner */}
+      {/* 顶部极简几何轨道网格 Hero Banner（自适应主题色相与亮暗模式） */}
       <motion.section
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="relative rounded-[2rem] overflow-hidden mb-8 sm:mb-10 shadow-xl border border-white/70 dark:border-white/10 group"
+        className="glass-card relative rounded-[2rem] overflow-hidden mb-8 sm:mb-10"
       >
-        <div className="relative h-[260px] sm:h-[330px] md:h-[370px] w-full overflow-hidden">
-          <img
-            src={SITE_CONFIG.heroBanner}
-            alt={SITE_CONFIG.title}
-            className="w-full h-full object-cover object-center transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
-          />
-          {/* 柔和光影遮罩，确保前景文字清晰通透 */}
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-slate-900/20 to-slate-900/10" />
-          <div
-            className="absolute inset-0 opacity-25 mix-blend-soft-light"
-            style={{
-              background:
-                'linear-gradient(125deg, hsla(var(--hue), 90%, 65%, 0.7), transparent 60%)',
-            }}
-          />
+        <div className="relative h-[260px] sm:h-[320px] md:h-[350px] w-full overflow-hidden">
+          <HeroBackdrop />
 
           {/* Hero 内容 */}
-          <div className="absolute inset-0 p-6 sm:p-10 md:p-12 flex flex-col justify-end">
+          <div className="relative z-10 h-full p-6 sm:p-10 md:p-12 flex flex-col justify-end">
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/18 backdrop-blur-md border border-white/30 text-white/95 text-xs font-medium mb-4 shadow-sm">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-accent-soft border border-accent/25 text-accent text-xs font-medium mb-4 backdrop-blur-md">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Welcome to my digital garden</span>
               </div>
 
-              <h1 className="font-serif-title text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight drop-shadow-sm">
+              <h1 className="font-serif-title text-3xl sm:text-4xl md:text-5xl font-bold text-[var(--text-primary)] tracking-tight">
                 {SITE_CONFIG.title}
               </h1>
 
-              <p className="mt-3 text-sm sm:text-base md:text-[17px] text-white/90 leading-relaxed max-w-xl drop-shadow-sm min-h-[1.75em]">
+              <p className="mt-3 text-sm sm:text-base md:text-[17px] text-[var(--text-secondary)] leading-relaxed max-w-xl min-h-[1.75em]">
                 <Typewriter phrases={SITE_CONFIG.typingPhrases} />
               </p>
 
               <div className="mt-5 flex items-center flex-wrap gap-3">
                 <a
                   href="#posts-feed"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/90 hover:bg-white text-slate-900 text-xs sm:text-sm font-semibold shadow-md transition-all hover:-translate-y-0.5"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent hover:opacity-90 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all hover:-translate-y-0.5"
                 >
                   <BookOpen className="w-4 h-4" />
                   <span>开始阅读</span>
-                  <ArrowDown className="w-3.5 h-3.5 opacity-70" />
+                  <ArrowDown className="w-3.5 h-3.5 opacity-80" />
                 </a>
                 <Link
                   to="/roadmap"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/16 hover:bg-white/25 backdrop-blur-md border border-white/30 text-white text-xs sm:text-sm font-medium transition-all hover:-translate-y-0.5"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-black/[0.04] dark:bg-white/[0.07] hover:bg-accent-soft border border-[var(--border-subtle)] hover:border-accent/30 text-[var(--text-primary)] hover:text-accent text-xs sm:text-sm font-medium backdrop-blur-md transition-all hover:-translate-y-0.5"
                 >
                   <Milestone className="w-4 h-4" />
                   <span>学习路线</span>
                 </Link>
                 <Link
                   to="/about"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/16 hover:bg-white/25 backdrop-blur-md border border-white/30 text-white text-xs sm:text-sm font-medium transition-all hover:-translate-y-0.5"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-black/[0.04] dark:bg-white/[0.07] hover:bg-accent-soft border border-[var(--border-subtle)] hover:border-accent/30 text-[var(--text-primary)] hover:text-accent text-xs sm:text-sm font-medium backdrop-blur-md transition-all hover:-translate-y-0.5"
                 >
                   关于我
                 </Link>
