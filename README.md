@@ -20,7 +20,18 @@ npm run dev
 
 ## 写新文章
 
-在 `src/content/posts/` 新建 `.md` 文件，顶部添加 Frontmatter 即可：
+使用内置写作脚本一键生成带 Frontmatter 的 Markdown 文件：
+
+```bash
+# 交互式引导创建（推荐）
+npm run new
+
+# 命令行快捷创建（支持指定分类、标签、文件名、置顶）
+npm run new "Kotlin 协程入门笔记"
+npm run new "Jetpack Compose 布局实战" category=Android tags="Kotlin,Compose" slug=compose-layout
+```
+
+也可以直接在 `src/content/posts/` 新建 `.md` 文件，顶部添加 Frontmatter 即可：
 
 ```markdown
 ---
