@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -18,7 +18,7 @@ import {
   Heart,
   List,
 } from 'lucide-react';
-import { getAdjacentPosts, getPostBySlug } from '../lib/posts';
+import { getAdjacentPosts, getPostBySlug, type TocHeading } from '../lib/posts';
 import { GiscusComments } from '../components/GiscusComments';
 import { MermaidBlock } from '../components/MermaidBlock';
 
@@ -99,9 +99,11 @@ export function PostDetailPage() {
   const { prev, next } = getAdjacentPosts(slug);
 
   const [progress, setProgress] = useState(0);
+  const [tocHeadings, setTocHeadings] = useState<TocHeading[]>([]);
   const [activeHeading, setActiveHeading] = useState<string>('');
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(12);
+  const articleRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!post) return;
@@ -127,14 +129,29 @@ export function PostDetailPage() {
     return () => window.removeEventListener('scroll', onScroll);
   }, [slug]);
 
+  // 从渲染后的正文 DOM 读取真实的 h2 / h3 标题及 rehype-slug 生成的 id，确保目录与锚点 100% 匹配
   useEffect(() => {
-    if (!post || post.headings.length === 0) return;
-    const elements = post.headings
-      .map((h) => document.getElementById(h.id))
-      .filter((el): el is HTMLElement => Boolean(el));
+    if (!post || !articleRef.current) {
+      setTocHeadings([]);
+      return;
+    }
 
-    if (elements.length === 0) return;
-    setActiveHeading(elements[0].id);
+    const headingEls = Array.from(
+      articleRef.current.querySelectorAll<HTMLHeadingElement>('h2, h3')
+    );
+
+    const extracted: TocHeading[] = headingEls
+      .map((el) => ({
+        id: el.id,
+        text: (el.textContent || '').trim(),
+        level: (el.tagName === 'H3' ? 3 : 2) as 2 | 3,
+      }))
+      .filter((h) => h.id && h.text);
+
+    setTocHeadings(extracted.length > 0 ? extracted : post.headings);
+
+    if (headingEls.length === 0) return;
+    setActiveHeading(headingEls[0].id);
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -148,9 +165,18 @@ export function PostDetailPage() {
       { rootMargin: '-96px 0px -65% 0px', threshold: 0.1 }
     );
 
-    elements.forEach((el) => observer.observe(el));
+    headingEls.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, [post]);
+
+  const handleTocClick = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    const target = document.getElementById(id);
+    if (!target) return;
+    e.preventDefault();
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setActiveHeading(id);
+    window.history.replaceState(null, '', `#${encodeURIComponent(id)}`);
+  };
 
   const handleToggleLike = () => {
     if (!post) return;
@@ -275,7 +301,7 @@ export function PostDetailPage() {
               </header>
 
               {/* Markdown 正文 */}
-              <div className="prose-article">
+              <div ref={articleRef} className="prose-article">
                 <ReactMarkdown
                   remarkPlugins={[remarkGfm]}
                   rehypePlugins={[rehypeSlug, rehypeHighlight]}
@@ -317,7 +343,7 @@ export function PostDetailPage() {
           </motion.article>
 
           {/* 右侧悬浮目录 TOC */}
-          {post.headings.length > 0 && (
+          {tocHeadings.length > 0 && (
             <aside className="hidden xl:block sticky top-24">
               <div className="glass-card rounded-3xl p-5">
                 <div className="flex items-center gap-2 mb-3.5 text-sm font-semibold text-[var(--text-primary)]">
@@ -325,12 +351,13 @@ export function PostDetailPage() {
                   <span>文章目录</span>
                 </div>
                 <nav className="space-y-1 max-h-[65vh] overflow-y-auto pr-1">
-                  {post.headings.map((h) => {
+                  {tocHeadings.map((h) => {
                     const active = activeHeading === h.id;
                     return (
                       <a
                         key={h.id}
                         href={`#${h.id}`}
+                        onClick={(e) => handleTocClick(e, h.id)}
                         className={`block py-1.5 rounded-xl text-[13px] transition-all truncate ${
                           h.level === 3 ? 'pl-6 pr-2.5' : 'px-3'
                         } ${

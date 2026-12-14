@@ -82,8 +82,8 @@ export function slugifyHeading(text: string): string {
   return text
     .trim()
     .toLowerCase()
-    .replace(/[`~!@#$%^&*()+=[\]{}\\|;:'",.<>/?]/g, '')
-    .replace(/\s+/g, '-');
+    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+    .replace(/ /g, '-');
 }
 
 function extractHeadings(markdown: string): TocHeading[] {
