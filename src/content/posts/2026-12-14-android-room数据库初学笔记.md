@@ -3,6 +3,7 @@ title: "Android Room数据库初学笔记"
 date: 2026-12-14
 category: "Android"
 tags: ["kotlin", "Room"]
+summary: 自用复习笔记
 ---
 
 # Android Room 数据库学习笔记（Kotlin 现代版）
