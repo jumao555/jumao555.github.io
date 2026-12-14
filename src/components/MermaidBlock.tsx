@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { Code2, Copy, Check, Eye, Workflow } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 
@@ -6,27 +6,40 @@ interface MermaidBlockProps {
   chart: string;
 }
 
+/** 按「主题 + 图表源码」缓存渲染后的 SVG，避免重复计算与闪烁 */
+const svgCache = new Map<string, string>();
+
 /**
  * 按需加载 Mermaid 并将代码块渲染为自适应亮 / 暗主题的 SVG 图表：
  * - 首屏零体积开销（仅当文章包含 mermaid 代码块时动态 import）
- * - 自动跟随博客明暗主题重新渲染
+ * - 自动跟随博客明暗主题重新渲染，并带内存缓存防止反复闪烁
  * - 支持在「图表视图」和「源码视图」间切换并一键复制
  */
-export function MermaidBlock({ chart }: MermaidBlockProps) {
+export const MermaidBlock = React.memo(function MermaidBlock({ chart }: MermaidBlockProps) {
   const { isDark } = useTheme();
   const rawId = useId();
   const safeBaseId = `mermaid-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const cacheKey = `${isDark ? 'dark' : 'light'}:${chart}`;
+  const cachedSvg = svgCache.get(cacheKey) ?? '';
 
-  const [svg, setSvg] = useState<string>('');
+  const [svg, setSvg] = useState<string>(cachedSvg);
   const [error, setError] = useState<string>('');
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(!cachedSvg);
   const [showCode, setShowCode] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
 
   useEffect(() => {
+    const hit = svgCache.get(cacheKey);
+    if (hit) {
+      setSvg(hit);
+      setError('');
+      setLoading(false);
+      return;
+    }
+
     let cancelled = false;
-    setLoading(true);
     setError('');
+    setLoading((prev) => (svg ? prev : true));
 
     (async () => {
       try {
@@ -46,6 +59,7 @@ export function MermaidBlock({ chart }: MermaidBlockProps) {
         // 每次主题切换使用不同 renderId，避免缓存冲突
         const renderId = `${safeBaseId}-${isDark ? 'dark' : 'light'}-${Date.now()}`;
         const { svg: renderedSvg } = await mermaid.render(renderId, chart);
+        svgCache.set(cacheKey, renderedSvg);
         if (!cancelled) {
           setSvg(renderedSvg);
           setLoading(false);
@@ -61,7 +75,7 @@ export function MermaidBlock({ chart }: MermaidBlockProps) {
     return () => {
       cancelled = true;
     };
-  }, [chart, isDark, safeBaseId]);
+  }, [cacheKey, chart, isDark, safeBaseId]);
 
   const handleCopy = async () => {
     try {
@@ -146,4 +160,4 @@ export function MermaidBlock({ chart }: MermaidBlockProps) {
       )}
     </div>
   );
-}
+});

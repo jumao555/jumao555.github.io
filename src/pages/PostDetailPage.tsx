@@ -93,12 +93,59 @@ function CodeBlock({ children }: { children?: React.ReactNode }) {
   );
 }
 
+const REMARK_PLUGINS = [remarkGfm];
+const REHYPE_PLUGINS = [rehypeSlug, rehypeHighlight];
+const MARKDOWN_COMPONENTS = {
+  pre: ({ children }: { children?: React.ReactNode }) => <CodeBlock>{children}</CodeBlock>,
+};
+
+const MarkdownBody = React.memo(function MarkdownBody({ content }: { content: string }) {
+  return (
+    <ReactMarkdown
+      remarkPlugins={REMARK_PLUGINS}
+      rehypePlugins={REHYPE_PLUGINS}
+      components={MARKDOWN_COMPONENTS}
+    >
+      {content}
+    </ReactMarkdown>
+  );
+});
+
+/** 独立的顶部阅读进度条，避免每次滚动都引起整篇文章页面重渲染 */
+function ReadingProgressBar({ slug }: { slug: string }) {
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const scrollTop = window.scrollY;
+      const docHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
+      setProgress(docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [slug]);
+
+  return (
+    <div className="fixed top-0 inset-x-0 h-[3px] z-50 bg-transparent pointer-events-none">
+      <div
+        className="h-full transition-[width] duration-100 ease-out"
+        style={{
+          width: `${progress}%`,
+          background:
+            'linear-gradient(90deg, hsl(var(--hue), 85%, 56%), hsl(calc(var(--hue) + 36), 88%, 64%))',
+        }}
+      />
+    </div>
+  );
+}
+
 export function PostDetailPage() {
   const { slug = '' } = useParams();
   const post = getPostBySlug(slug);
   const { prev, next } = getAdjacentPosts(slug);
 
-  const [progress, setProgress] = useState(0);
   const [tocHeadings, setTocHeadings] = useState<TocHeading[]>([]);
   const [activeHeading, setActiveHeading] = useState<string>('');
   const [liked, setLiked] = useState(false);
@@ -116,18 +163,6 @@ export function PostDetailPage() {
       // ignore
     }
   }, [post]);
-
-  useEffect(() => {
-    const onScroll = () => {
-      const scrollTop = window.scrollY;
-      const docHeight =
-        document.documentElement.scrollHeight - window.innerHeight;
-      setProgress(docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [slug]);
 
   // 从渲染后的正文 DOM 读取真实的 h2 / h3 标题及 rehype-slug 生成的 id，确保目录与锚点 100% 匹配
   useEffect(() => {
@@ -215,16 +250,7 @@ export function PostDetailPage() {
   return (
     <>
       {/* 顶部极细阅读进度条 */}
-      <div className="fixed top-0 inset-x-0 h-[3px] z-50 bg-transparent pointer-events-none">
-        <div
-          className="h-full transition-[width] duration-100 ease-out"
-          style={{
-            width: `${progress}%`,
-            background:
-              'linear-gradient(90deg, hsl(var(--hue), 85%, 56%), hsl(calc(var(--hue) + 36), 88%, 64%))',
-          }}
-        />
-      </div>
+      <ReadingProgressBar slug={slug} />
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-24 sm:pt-28">
         <div className="mb-5">
@@ -302,15 +328,7 @@ export function PostDetailPage() {
 
               {/* Markdown 正文 */}
               <div ref={articleRef} className="prose-article">
-                <ReactMarkdown
-                  remarkPlugins={[remarkGfm]}
-                  rehypePlugins={[rehypeSlug, rehypeHighlight]}
-                  components={{
-                    pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
-                  }}
-                >
-                  {post.content}
-                </ReactMarkdown>
+                <MarkdownBody content={post.content} />
               </div>
 
               {/* 底部点赞互动栏 */}
