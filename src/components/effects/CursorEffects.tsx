@@ -2,47 +2,32 @@ import { useEffect, useRef } from 'react';
 import { useEffects } from '../../context/EffectsContext';
 import { readHue, useFinePointer, usePrefersReducedMotion } from '../../lib/useMediaQuery';
 
-interface Particle {
+/** 条状粒子：沿速度方向绘制的一小段发光线条 */
+interface Streak {
   x: number;
   y: number;
   vx: number;
   vy: number;
+  length: number;
+  width: number;
   life: number;
   decay: number;
-  size: number;
   hue: number;
-  star: boolean;
-  rotation: number;
-  spin: number;
 }
 
-interface Ripple {
+interface TrailPoint {
   x: number;
   y: number;
-  radius: number;
   life: number;
-  hue: number;
 }
 
-const INTERACTIVE_SELECTOR =
-  'a, button, [role="button"], input, textarea, select, label, summary, [data-cursor="hover"]';
-
-function drawStar(ctx: CanvasRenderingContext2D, size: number) {
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 === 0 ? size : size * 0.45;
-    const angle = (Math.PI / 5) * i - Math.PI / 2;
-    ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
-  }
-  ctx.closePath();
-  ctx.fill();
-}
+const MAX_STREAKS = 420;
 
 /**
  * 鼠标特效：
- * 1. 跟随主题色的柔和背景光晕（位于内容之后，透过毛玻璃形成聚光效果）
- * 2. 带缓动的光标圆环，悬停可交互元素时放大
- * 3. 点击时迸发彩色粒子与涟漪
+ * 1. 鼠标划过时留下一条渐隐的彩色流光拖尾
+ * 2. 沿移动方向不断甩出条状粒子，速度越快越密、越长
+ * 3. 点击时向四周迸射一圈条状粒子
  */
 export function CursorEffects() {
   const { settings } = useEffects();
@@ -51,149 +36,174 @@ export function CursorEffects() {
   const enabled = settings.cursor && finePointer && !reducedMotion;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const glowRef = useRef<HTMLDivElement>(null);
-  const ringRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!enabled) return;
     const canvas = canvasRef.current;
-    const glowEl = glowRef.current;
-    const ringEl = ringRef.current;
     const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx || !glowEl || !ringEl) return;
+    if (!canvas || !ctx) return;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let width = window.innerWidth;
+    let height = window.innerHeight;
     const resize = () => {
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
-      canvas.style.width = `${window.innerWidth}px`;
-      canvas.style.height = `${window.innerHeight}px`;
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
 
-    const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-    const ring = { ...mouse, scale: 1 };
-    const glow = { ...mouse };
-    let visible = false;
-    let hovering = false;
-    let pressed = false;
-    const particles: Particle[] = [];
-    const ripples: Ripple[] = [];
+    const streaks: Streak[] = [];
+    const trail: TrailPoint[] = [];
+    let hue = readHue();
+    let hueTimer = 0;
+    let last: { x: number; y: number } | null = null;
+    let colorShift = 0;
 
-    const spawn = (x: number, y: number) => {
-      const hue = readHue();
-      const count = 16;
+    const emit = (x: number, y: number, dx: number, dy: number, speed: number) => {
+      const count = Math.min(6, 1 + Math.floor(speed / 9));
+      const dirLen = Math.hypot(dx, dy) || 1;
+      const ux = dx / dirLen;
+      const uy = dy / dirLen;
       for (let i = 0; i < count; i++) {
-        const angle = (i / count) * Math.PI * 2 + Math.random() * 0.5;
-        const speed = 2.2 + Math.random() * 3.8;
-        particles.push({
-          x,
-          y,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 0.6,
+        // 粒子大致朝鼠标运动的反方向甩出，并带一定的随机散射
+        const spread = (Math.random() - 0.5) * 1.1;
+        const cos = Math.cos(spread);
+        const sin = Math.sin(spread);
+        const bx = -(ux * cos - uy * sin);
+        const by = -(ux * sin + uy * cos);
+        const v = 0.6 + Math.random() * Math.min(5, speed * 0.12);
+        const t = Math.random();
+        streaks.push({
+          x: x - dx * t,
+          y: y - dy * t,
+          vx: bx * v + (Math.random() - 0.5) * 0.6,
+          vy: by * v + (Math.random() - 0.5) * 0.6,
+          length: 6 + Math.random() * Math.min(26, speed * 0.9),
+          width: 1 + Math.random() * 1.6,
           life: 1,
-          decay: 0.016 + Math.random() * 0.018,
-          size: 1.6 + Math.random() * 2.6,
-          hue: hue + (Math.random() * 70 - 35),
-          star: Math.random() < 0.4,
-          rotation: Math.random() * Math.PI,
-          spin: (Math.random() - 0.5) * 0.3,
+          decay: 0.018 + Math.random() * 0.025,
+          hue: hue + colorShift + (Math.random() * 60 - 30),
         });
       }
-      ripples.push({ x, y, radius: 4, life: 1, hue });
-      if (particles.length > 260) particles.splice(0, particles.length - 260);
+      if (streaks.length > MAX_STREAKS) streaks.splice(0, streaks.length - MAX_STREAKS);
+    };
+
+    const burst = (x: number, y: number) => {
+      const count = 22;
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + Math.random() * 0.3;
+        const v = 3 + Math.random() * 4.5;
+        streaks.push({
+          x,
+          y,
+          vx: Math.cos(angle) * v,
+          vy: Math.sin(angle) * v,
+          length: 12 + Math.random() * 18,
+          width: 1.4 + Math.random() * 1.4,
+          life: 1,
+          decay: 0.02 + Math.random() * 0.02,
+          hue: hue + (Math.random() * 90 - 45),
+        });
+      }
     };
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
-      mouse.x = e.clientX;
-      mouse.y = e.clientY;
-      if (!visible) {
-        visible = true;
-        ring.x = glow.x = mouse.x;
-        ring.y = glow.y = mouse.y;
+      const x = e.clientX;
+      const y = e.clientY;
+      trail.push({ x, y, life: 1 });
+      if (trail.length > 40) trail.shift();
+      if (last) {
+        const dx = x - last.x;
+        const dy = y - last.y;
+        const speed = Math.hypot(dx, dy);
+        if (speed > 1.5) emit(x, y, dx, dy, speed);
       }
-      const target = e.target as Element | null;
-      hovering = Boolean(target?.closest?.(INTERACTIVE_SELECTOR));
+      last = { x, y };
     };
     const onDown = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || e.button !== 0) return;
-      pressed = true;
-      spawn(e.clientX, e.clientY);
+      burst(e.clientX, e.clientY);
     };
-    const onUp = () => {
-      pressed = false;
-    };
-    const onOut = (e: MouseEvent) => {
-      if (!e.relatedTarget) visible = false;
+    const onLeave = (e: MouseEvent) => {
+      if (!e.relatedTarget) last = null;
     };
 
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerdown', onDown, { passive: true });
-    window.addEventListener('pointerup', onUp, { passive: true });
-    document.addEventListener('mouseout', onOut);
+    document.addEventListener('mouseout', onLeave);
     window.addEventListener('resize', resize);
 
     let raf = 0;
     const loop = () => {
-      ring.x += (mouse.x - ring.x) * 0.22;
-      ring.y += (mouse.y - ring.y) * 0.22;
-      glow.x += (mouse.x - glow.x) * 0.08;
-      glow.y += (mouse.y - glow.y) * 0.08;
-      const targetScale = pressed ? 0.7 : hovering ? 1.75 : 1;
-      ring.scale += (targetScale - ring.scale) * 0.2;
+      // 每隔一段时间重新读取主题色相，跟随调色盘变化
+      if (++hueTimer % 30 === 0) hue = readHue();
+      colorShift = (colorShift + 0.6) % 360;
 
-      ringEl.style.transform = `translate3d(${ring.x}px, ${ring.y}px, 0) translate(-50%, -50%) scale(${ring.scale})`;
-      ringEl.style.opacity = visible ? '1' : '0';
-      ringEl.classList.toggle('is-hovering', hovering);
-      glowEl.style.transform = `translate3d(${glow.x}px, ${glow.y}px, 0) translate(-50%, -50%)`;
-      glowEl.style.opacity = visible ? '1' : '0';
+      ctx.clearRect(0, 0, width, height);
+      // 暗色模式用叠加混合让光效更亮，浅色模式用普通混合保证对比度
+      const dark = document.documentElement.classList.contains('dark');
+      ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
+      ctx.lineCap = 'round';
 
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-
-      for (let i = ripples.length - 1; i >= 0; i--) {
-        const r = ripples[i];
-        r.radius += (64 - r.radius) * 0.11;
-        r.life -= 0.032;
-        if (r.life <= 0) {
-          ripples.splice(i, 1);
-          continue;
-        }
+      // 流光拖尾
+      for (let i = trail.length - 1; i >= 0; i--) {
+        trail[i].life -= 0.045;
+        if (trail[i].life <= 0) trail.splice(i, 1);
+      }
+      for (let i = 1; i < trail.length; i++) {
+        const a = trail[i - 1];
+        const b = trail[i];
+        const t = i / trail.length;
+        const alpha = Math.min(a.life, b.life) * t;
         ctx.beginPath();
-        ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
-        ctx.strokeStyle = `hsla(${r.hue}, 88%, 62%, ${r.life * 0.55})`;
-        ctx.lineWidth = 2.2 * r.life;
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.strokeStyle = `hsla(${hue + colorShift * 0.5 + t * 50}, 90%, 62%, ${alpha * 0.85})`;
+        ctx.lineWidth = 0.8 + t * 3.2;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = `hsla(${hue}, 95%, 60%, ${alpha})`;
         ctx.stroke();
       }
 
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
+      // 条状粒子
+      ctx.shadowBlur = 6;
+      for (let i = streaks.length - 1; i >= 0; i--) {
+        const p = streaks[i];
         p.x += p.vx;
         p.y += p.vy;
-        p.vx *= 0.94;
-        p.vy = p.vy * 0.94 + 0.13;
-        p.rotation += p.spin;
+        p.vx *= 0.95;
+        p.vy = p.vy * 0.95 + 0.04;
         p.life -= p.decay;
         if (p.life <= 0) {
-          particles.splice(i, 1);
+          streaks.splice(i, 1);
           continue;
         }
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rotation);
-        ctx.globalAlpha = p.life;
-        ctx.fillStyle = `hsl(${p.hue}, 90%, 64%)`;
-        if (p.star) {
-          drawStar(ctx, p.size * 1.7);
-        } else {
-          ctx.beginPath();
-          ctx.arc(0, 0, p.size, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
+        const speed = Math.hypot(p.vx, p.vy) || 1;
+        const len = p.length * p.life;
+        const tx = p.x - (p.vx / speed) * len;
+        const ty = p.y - (p.vy / speed) * len;
+
+        const gradient = ctx.createLinearGradient(p.x, p.y, tx, ty);
+        gradient.addColorStop(0, `hsla(${p.hue}, 95%, 68%, ${p.life})`);
+        gradient.addColorStop(1, `hsla(${p.hue + 30}, 95%, 60%, 0)`);
+
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(tx, ty);
+        ctx.strokeStyle = gradient;
+        ctx.lineWidth = p.width;
+        ctx.shadowColor = `hsla(${p.hue}, 95%, 60%, ${p.life * 0.8})`;
+        ctx.stroke();
       }
 
+      ctx.shadowBlur = 0;
+      ctx.globalCompositeOperation = 'source-over';
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -202,8 +212,7 @@ export function CursorEffects() {
       cancelAnimationFrame(raf);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointerup', onUp);
-      document.removeEventListener('mouseout', onOut);
+      document.removeEventListener('mouseout', onLeave);
       window.removeEventListener('resize', resize);
     };
   }, [enabled]);
@@ -211,14 +220,10 @@ export function CursorEffects() {
   if (!enabled) return null;
 
   return (
-    <>
-      <div ref={glowRef} className="cursor-glow" aria-hidden="true" />
-      <div ref={ringRef} className="cursor-ring" aria-hidden="true" />
-      <canvas
-        ref={canvasRef}
-        className="fixed inset-0 pointer-events-none z-[70]"
-        aria-hidden="true"
-      />
-    </>
+    <canvas
+      ref={canvasRef}
+      className="fixed inset-0 pointer-events-none z-[70]"
+      aria-hidden="true"
+    />
   );
 }

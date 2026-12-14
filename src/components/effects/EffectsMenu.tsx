@@ -4,7 +4,7 @@ import { Wand2, MousePointerClick, Snowflake, Cat, Terminal as TerminalIcon } fr
 import { useEffects, type EffectKey } from '../../context/EffectsContext';
 
 const OPTIONS: { key: EffectKey; label: string; desc: string; icon: typeof Wand2 }[] = [
-  { key: 'cursor', label: '鼠标特效', desc: '光晕跟随 + 点击粒子', icon: MousePointerClick },
+  { key: 'cursor', label: '鼠标特效', desc: '划过留下条状粒子流光', icon: MousePointerClick },
   { key: 'snow', label: '飘雪', desc: '冬季限定，随鼠标起风', icon: Snowflake },
   { key: 'pet', label: '猫咪桌宠', desc: '左下角的看门猫', icon: Cat },
 ];
