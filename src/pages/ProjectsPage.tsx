@@ -12,6 +12,7 @@ import { SITE_CONFIG } from '../config/site';
 import { TiltCard } from '../components/TiltCard';
 import { PhoneMockup } from '../components/PhoneMockup';
 import { SunnyWeatherScreen, TronClassScreen } from '../components/AppScreens';
+import { usePageTitle } from '../lib/usePageTitle';
 
 const MOCK_SCREENS = {
   tronclass: <TronClassScreen />,
@@ -19,6 +20,7 @@ const MOCK_SCREENS = {
 };
 
 export function ProjectsPage() {
+  usePageTitle('精选项目');
   const showcases = SITE_CONFIG.appShowcase
     .map((item) => ({
       item,

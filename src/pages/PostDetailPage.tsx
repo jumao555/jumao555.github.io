@@ -18,9 +18,13 @@ import {
   Heart,
   List,
 } from 'lucide-react';
-import { getAdjacentPosts, getPostBySlug, type TocHeading } from '../lib/posts';
+import { getAdjacentPosts, getPostBySlug, getSeriesContext, type TocHeading } from '../lib/posts';
+import { HIGHLIGHT_LANGUAGES } from '../lib/highlightLanguages';
+import { usePageTitle } from '../lib/usePageTitle';
 import { GiscusComments } from '../components/GiscusComments';
 import { MermaidBlock } from '../components/MermaidBlock';
+import { SeriesPanel } from '../components/SeriesPanel';
+import { ImageLightbox, type LightboxImage } from '../components/ImageLightbox';
 
 function extractText(node: React.ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
@@ -35,10 +39,22 @@ function CodeBlock({ children }: { children?: React.ReactNode }) {
   const [copied, setCopied] = useState(false);
 
   let language = 'text';
-  if (React.isValidElement<{ className?: string }>(children)) {
+  let fileTitle = '';
+  if (
+    React.isValidElement<{
+      className?: string;
+      node?: { data?: { meta?: string } };
+    }>(children)
+  ) {
     const cls = children.props.className || '';
     const match = cls.match(/language-([\w-]+)/);
     if (match) language = match[1];
+
+    const meta = children.props.node?.data?.meta || '';
+    const titleMatch = meta.match(/title=(?:"([^"]+)"|'([^']+)'|(\S+))/);
+    if (titleMatch) {
+      fileTitle = titleMatch[1] || titleMatch[2] || titleMatch[3] || '';
+    }
   }
 
   const rawCode = extractText(children).replace(/\n$/, '');
@@ -46,6 +62,9 @@ function CodeBlock({ children }: { children?: React.ReactNode }) {
   if (language === 'mermaid') {
     return <MermaidBlock chart={rawCode} />;
   }
+
+  const lineCount = rawCode ? rawCode.split('\n').length : 1;
+  const showLineNumbers = lineCount >= 3;
 
   const handleCopy = async () => {
     try {
@@ -59,19 +78,29 @@ function CodeBlock({ children }: { children?: React.ReactNode }) {
 
   return (
     <div className="my-5 rounded-2xl overflow-hidden bg-[#131926] border border-slate-700/50 shadow-lg">
-      <div className="flex items-center justify-between px-4 py-2.5 bg-white/[0.04] border-b border-white/[0.07]">
-        <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-rose-400/80" />
-          <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
-          <span className="ml-2 text-xs font-mono-code uppercase tracking-wider text-slate-400">
+      <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-white/[0.04] border-b border-white/[0.07]">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="w-2.5 h-2.5 rounded-full bg-rose-400/80 shrink-0" />
+          <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80 shrink-0" />
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80 shrink-0" />
+          <span className="ml-2 text-xs font-mono-code uppercase tracking-wider text-slate-400 shrink-0">
             {language}
           </span>
+          {fileTitle && (
+            <span className="text-xs font-mono-code text-slate-300/90 px-2 py-0.5 rounded-md bg-white/[0.07] truncate">
+              {fileTitle}
+            </span>
+          )}
+          {lineCount >= 10 && (
+            <span className="hidden sm:inline text-[11px] font-mono-code text-slate-500 shrink-0">
+              {lineCount} 行
+            </span>
+          )}
         </div>
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
         >
           {copied ? (
             <>
@@ -86,15 +115,37 @@ function CodeBlock({ children }: { children?: React.ReactNode }) {
           )}
         </button>
       </div>
-      <pre className="p-4 sm:p-5 overflow-x-auto text-[13.5px] leading-relaxed font-mono-code m-0">
-        {children}
-      </pre>
+      <div className="flex overflow-x-auto text-[13.5px] leading-relaxed font-mono-code">
+        {showLineNumbers && (
+          <div
+            aria-hidden="true"
+            className="select-none py-4 sm:py-5 pl-3.5 pr-3 text-right text-slate-500/65 border-r border-white/[0.06] shrink-0"
+          >
+            {Array.from({ length: lineCount }, (_, i) => (
+              <div key={i}>{i + 1}</div>
+            ))}
+          </div>
+        )}
+        <pre className="p-4 sm:p-5 m-0 flex-1 min-w-0">
+          {children}
+        </pre>
+      </div>
     </div>
   );
 }
 
 const REMARK_PLUGINS = [remarkGfm];
-const REHYPE_PLUGINS = [rehypeSlug, rehypeHighlight];
+const REHYPE_PLUGINS: React.ComponentProps<typeof ReactMarkdown>['rehypePlugins'] = [
+  rehypeSlug,
+  [
+    rehypeHighlight,
+    {
+      languages: HIGHLIGHT_LANGUAGES,
+      plainText: ['mermaid', 'text', 'txt'],
+      ignoreMissing: true,
+    },
+  ],
+];
 const MARKDOWN_COMPONENTS = {
   pre: ({ children }: { children?: React.ReactNode }) => <CodeBlock>{children}</CodeBlock>,
 };
@@ -144,13 +195,30 @@ function ReadingProgressBar({ slug }: { slug: string }) {
 export function PostDetailPage() {
   const { slug = '' } = useParams();
   const post = getPostBySlug(slug);
-  const { prev, next } = getAdjacentPosts(slug);
+  const seriesCtx = post ? getSeriesContext(post) : undefined;
+  const globalAdjacent = getAdjacentPosts(slug);
+  const prev = seriesCtx ? seriesCtx.prev : globalAdjacent.prev;
+  const next = seriesCtx ? seriesCtx.next : globalAdjacent.next;
+
+  usePageTitle(post?.title ?? '文章未找到');
 
   const [tocHeadings, setTocHeadings] = useState<TocHeading[]>([]);
   const [activeHeading, setActiveHeading] = useState<string>('');
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(12);
+  const [lightbox, setLightbox] = useState<LightboxImage | null>(null);
   const articleRef = useRef<HTMLDivElement>(null);
+
+  // 点击正文图片或 Mermaid 流程图弹出全屏灯箱（事件委托，不影响正文 memo 性能）
+  const handleArticleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    if (target && target.tagName === 'IMG') {
+      const img = target as HTMLImageElement;
+      if (img.src) {
+        setLightbox({ src: img.src, alt: img.alt || undefined });
+      }
+    }
+  };
 
   useEffect(() => {
     if (!post) return;
@@ -326,8 +394,15 @@ export function PostDetailPage() {
                 </div>
               </header>
 
+              {/* 所属系列专题目录 */}
+              {seriesCtx && <SeriesPanel context={seriesCtx} currentSlug={post.slug} />}
+
               {/* Markdown 正文 */}
-              <div ref={articleRef} className="prose-article">
+              <div
+                ref={articleRef}
+                onClick={handleArticleClick}
+                className="prose-article"
+              >
                 <MarkdownBody content={post.content} />
               </div>
 
@@ -404,7 +479,9 @@ export function PostDetailPage() {
               >
                 <ArrowLeft className="w-4 h-4 text-accent shrink-0 group-hover:-translate-x-1 transition-transform" />
                 <div className="min-w-0">
-                  <div className="text-xs text-[var(--text-muted)]">上一篇</div>
+                  <div className="text-xs text-[var(--text-muted)]">
+                    {seriesCtx ? '系列上一篇' : '上一篇'}
+                  </div>
                   <div className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-accent truncate mt-0.5">
                     {prev.title}
                   </div>
@@ -419,7 +496,9 @@ export function PostDetailPage() {
                 className="glass-card glass-card-hover rounded-2xl p-5 flex items-center justify-end gap-3 text-right group"
               >
                 <div className="min-w-0">
-                  <div className="text-xs text-[var(--text-muted)]">下一篇</div>
+                  <div className="text-xs text-[var(--text-muted)]">
+                    {seriesCtx ? '系列下一篇' : '下一篇'}
+                  </div>
                   <div className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-accent truncate mt-0.5">
                     {next.title}
                   </div>
@@ -435,6 +514,9 @@ export function PostDetailPage() {
           <GiscusComments />
         </div>
       </div>
+
+      {/* 正文图片 & 流程图全屏灯箱 */}
+      <ImageLightbox image={lightbox} onClose={() => setLightbox(null)} />
     </>
   );
 }

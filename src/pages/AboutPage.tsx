@@ -2,8 +2,10 @@ import { motion } from 'framer-motion';
 import { Github, Mail, MapPin, Sparkles, Code2, Compass } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 import { GiscusComments } from '../components/GiscusComments';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export function AboutPage() {
+  usePageTitle('关于我');
   return (
     <div className="mx-auto max-w-4xl px-4 sm:px-6 pt-24 sm:pt-28 space-y-6">
       {/* 个人名片大卡片 */}

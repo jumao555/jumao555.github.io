@@ -69,7 +69,6 @@ export const SITE_CONFIG = {
   location: "China",
   statusText: "正在打磨新想法 ✨",
   avatar: "/images/avatar.jpg",
-  heroBanner: "/images/hero-banner.jpg",
   defaultHue: 210,
   startYear: 2026,
   /** 建站时间，用于页脚「本站已运行」 */
@@ -108,6 +107,11 @@ export const SITE_CONFIG = {
       name: "Site",
       url: "https://jumao555.github.io",
       icon: "globe",
+    },
+    {
+      name: "RSS",
+      url: "/rss.xml",
+      icon: "rss",
     },
   ] as SocialLink[],
 
@@ -357,12 +361,19 @@ export const SITE_CONFIG = {
       date: "2026.11",
       title: "个人数字花园正式启航",
       detail:
-        "从零设计了通透毛玻璃风格的个人博客，配置好 Markdown 自动解析与 GitHub Actions 自动部署。",
+        "搭建通透毛玻璃风格的个人博客，配齐 Markdown 解析、GitHub Actions 自动部署与全站主题色相系统。",
+    },
+    {
+      date: "2026.12",
+      title: "沉淀 Kotlin 与 Android 核心学习笔记",
+      detail:
+        "上线四大文章版块、Giscus 评论、Mermaid 架构图渲染，并完成 6 篇 Kotlin 系统学习系列笔记与 Room 数据库笔记。",
     },
     {
       date: "持续更新",
-      title: "记录前端设计、工程实践与生活随笔",
-      detail: "把零散的灵感整理成可复用、可分享的文章，保持好奇心与长期主义。",
+      title: "深耕 Android 客户端与 AI Agent 实践",
+      detail:
+        "持续把学习笔记、踩坑实录和项目实战复盘打磨成高质量技术文章，保持好奇心与长期主义。",
     },
   ],
 };

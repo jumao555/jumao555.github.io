@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Calendar, Clock, Folder, Pin, ArrowUpRight, Hash, Award } from 'lucide-react';
-import { isFeaturedCategory, type Post } from '../lib/posts';
+import { Calendar, Clock, Folder, Pin, ArrowUpRight, Hash, Award, BookMarked } from 'lucide-react';
+import { getSeriesContext, isFeaturedCategory, type Post } from '../lib/posts';
 import { TiltCard } from './TiltCard';
 
 interface PostCardProps {
@@ -10,6 +10,8 @@ interface PostCardProps {
 }
 
 export function PostCard({ post, index }: PostCardProps) {
+  const seriesCtx = getSeriesContext(post);
+
   return (
     <motion.article
       initial={{ opacity: 0, y: 18 }}
@@ -36,6 +38,15 @@ export function PostCard({ post, index }: PostCardProps) {
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-accent text-white font-medium shadow-xs">
                   <Award className="w-3 h-3" />
                   {post.category}
+                </span>
+              )}
+              {seriesCtx && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-accent-soft text-accent font-medium">
+                  <BookMarked className="w-3 h-3" />
+                  <span>{seriesCtx.name}</span>
+                  <span className="font-mono-code text-[11px] opacity-85">
+                    {seriesCtx.index + 1}/{seriesCtx.total}
+                  </span>
                 </span>
               )}
               <span className="inline-flex items-center gap-1.5 font-mono-code">

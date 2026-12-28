@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Archive, Hash } from 'lucide-react';
 import { getAllPosts, getCategories } from '../lib/posts';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export function ArchivesPage() {
+  usePageTitle('文章归档');
   const allPosts = getAllPosts();
   const categories = getCategories();
   const [selectedCategory, setSelectedCategory] = useState<string>('全部');

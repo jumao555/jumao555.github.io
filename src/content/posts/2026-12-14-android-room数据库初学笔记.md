@@ -3,7 +3,7 @@ title: "Android Room数据库初学笔记"
 date: 2026-12-14
 category: "学习笔记"
 tags: ["Android", "Kotlin", "Room"]
-summary: 自用复习笔记
+summary: "基于 Kotlin + KSP + Coroutines / Flow，从零拆解 @Entity、@Dao、@Database 与迁移避坑的 Room 实战笔记。"
 ---
 
 # Android Room 数据库学习笔记（Kotlin 现代版）

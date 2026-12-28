@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, Link } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { EffectsProvider } from './context/EffectsContext';
@@ -11,11 +11,34 @@ import { CursorEffects } from './components/effects/CursorEffects';
 import { SnowEffect } from './components/effects/SnowEffect';
 import { CatPet } from './components/effects/CatPet';
 import { HomePage } from './pages/HomePage';
-import { PostDetailPage } from './pages/PostDetailPage';
-import { ArchivesPage } from './pages/ArchivesPage';
-import { ProjectsPage } from './pages/ProjectsPage';
-import { RoadmapPage } from './pages/RoadmapPage';
-import { AboutPage } from './pages/AboutPage';
+
+// 非首屏路由按需懒加载，显著减小首页主 JS 体积
+const PostDetailPage = lazy(() =>
+  import('./pages/PostDetailPage').then((m) => ({ default: m.PostDetailPage }))
+);
+const ArchivesPage = lazy(() =>
+  import('./pages/ArchivesPage').then((m) => ({ default: m.ArchivesPage }))
+);
+const ProjectsPage = lazy(() =>
+  import('./pages/ProjectsPage').then((m) => ({ default: m.ProjectsPage }))
+);
+const RoadmapPage = lazy(() =>
+  import('./pages/RoadmapPage').then((m) => ({ default: m.RoadmapPage }))
+);
+const AboutPage = lazy(() =>
+  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
+
+function PageLoadingFallback() {
+  return (
+    <div className="mx-auto max-w-4xl px-4 sm:px-6 pt-28 pb-16">
+      <div className="glass-card rounded-3xl p-10 flex items-center justify-center gap-3 text-sm text-[var(--text-muted)]">
+        <span className="w-4 h-4 rounded-full border-2 border-accent border-t-transparent animate-spin" />
+        <span>页面加载中...</span>
+      </div>
+    </div>
+  );
+}
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -78,15 +101,17 @@ function AppShell() {
       <Terminal />
 
       <div className="flex-1">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/posts/:slug" element={<PostDetailPage />} />
-          <Route path="/archives" element={<ArchivesPage />} />
-          <Route path="/projects" element={<ProjectsPage />} />
-          <Route path="/roadmap" element={<RoadmapPage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+        <Suspense fallback={<PageLoadingFallback />}>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/posts/:slug" element={<PostDetailPage />} />
+            <Route path="/archives" element={<ArchivesPage />} />
+            <Route path="/projects" element={<ProjectsPage />} />
+            <Route path="/roadmap" element={<RoadmapPage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
       </div>
 
       <CatPet />

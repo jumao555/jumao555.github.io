@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Milestone, Smartphone, Bot, CheckCircle2, CircleDot, Circle } from 'lucide-react';
 import { SITE_CONFIG, type RoadmapStatus, type RoadmapTrack } from '../config/site';
+import { usePageTitle } from '../lib/usePageTitle';
 
 const STATUS_META: Record<RoadmapStatus, { label: string; className: string }> = {
   done: { label: '已完成', className: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400' },
@@ -152,6 +153,7 @@ function TrackCard({ track, delay }: { track: RoadmapTrack; delay: number }) {
 }
 
 export function RoadmapPage() {
+  usePageTitle('学习路线');
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-24 sm:pt-28">
       <motion.div

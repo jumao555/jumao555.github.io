@@ -73,6 +73,8 @@ function printHelp() {
 选项（兼容 PowerShell / CMD / Bash，无需额外加 --）：
   category=<分类|1-4> 或 -c <分类>         文章版块（1.技术专栏 2.学习笔记 3.踩坑实录 4.成长随笔，默认：学习笔记）
   tags=<标签>         或 -t <标签>         文章标签，用逗号分隔，例如 tags="Android,Kotlin"
+  series=<系列名>     或 --series <系列名>  所属系列专题，例如 series="Kotlin 系统学习"
+  order=<序号>        或 --order <序号>     系列内排序号（数字）
   slug=<文件名>       或 -s <文件名>       自定义文件名（不含 .md 后缀）
   summary=<摘要>      或 --summary <摘要>  文章摘要
   pinned=true         或 --pinned          设为置顶文章
@@ -90,6 +92,8 @@ function parseArgs(argv) {
     title: '',
     category: '',
     tags: '',
+    series: '',
+    order: '',
     slug: '',
     summary: '',
     pinned: false,
@@ -107,6 +111,10 @@ function parseArgs(argv) {
       opts.category = arg.slice('category='.length);
     } else if (arg.startsWith('tags=')) {
       opts.tags = arg.slice('tags='.length);
+    } else if (arg.startsWith('series=')) {
+      opts.series = arg.slice('series='.length);
+    } else if (arg.startsWith('order=')) {
+      opts.order = arg.slice('order='.length);
     } else if (arg.startsWith('slug=')) {
       opts.slug = arg.slice('slug='.length);
     } else if (arg.startsWith('summary=')) {
@@ -115,6 +123,10 @@ function parseArgs(argv) {
       opts.category = argv[++i] ?? '';
     } else if (arg === '-t' || arg === '--tags') {
       opts.tags = argv[++i] ?? '';
+    } else if (arg === '--series') {
+      opts.series = argv[++i] ?? '';
+    } else if (arg === '--order') {
+      opts.order = argv[++i] ?? '';
     } else if (arg === '-s' || arg === '--slug') {
       opts.slug = argv[++i] ?? '';
     } else if (arg === '--summary') {
@@ -155,7 +167,15 @@ async function promptInteractive(initial) {
       await rl.question('文章标签（用逗号分隔，如 Android,Kotlin,Room，可留空）：')
     ).trim();
 
-    const summary = (await rl.question('一句话摘要（可留空，留空会自动截取正文）：')).trim();
+    const series = (
+      await rl.question('所属系列专题（例如 Kotlin 系统学习，可留空）：')
+    ).trim();
+
+    const order = series
+      ? (await rl.question('系列内排序编号（数字，可留空）：')).trim()
+      : '';
+
+    const summary = (await rl.question('一句话摘要（可留空，留空会自动提取正文首段）：')).trim();
 
     const dateStr = formatToday();
     const suggestedSlug = toSafeSlug(title, dateStr);
@@ -168,6 +188,8 @@ async function promptInteractive(initial) {
       title,
       category,
       tags: parseTags(tagsInput),
+      series,
+      order,
       summary,
       slug: slugInput ? toSafeSlug(slugInput, dateStr) : suggestedSlug,
       pinned,
@@ -178,7 +200,7 @@ async function promptInteractive(initial) {
   }
 }
 
-function buildMarkdown({ title, date, category, tags, summary, pinned }) {
+function buildMarkdown({ title, date, category, tags, series, order, summary, pinned }) {
   const lines = [
     '---',
     `title: "${escapeYaml(title)}"`,
@@ -187,6 +209,12 @@ function buildMarkdown({ title, date, category, tags, summary, pinned }) {
     `tags: [${tags.map((t) => `"${escapeYaml(t)}"`).join(', ')}]`,
   ];
 
+  if (series) {
+    lines.push(`series: "${escapeYaml(series)}"`);
+    if (order && Number.isFinite(Number(order))) {
+      lines.push(`seriesOrder: ${Number(order)}`);
+    }
+  }
   if (summary) {
     lines.push(`summary: "${escapeYaml(summary)}"`);
   }
@@ -231,6 +259,8 @@ async function main() {
       title: args.title,
       category: resolveCategory(args.category),
       tags: parseTags(args.tags),
+      series: args.series.trim(),
+      order: args.order.trim(),
       summary: args.summary.trim(),
       slug: args.slug ? toSafeSlug(args.slug, dateStr) : toSafeSlug(args.title, dateStr),
       pinned: args.pinned,

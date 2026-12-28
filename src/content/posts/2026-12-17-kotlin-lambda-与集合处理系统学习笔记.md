@@ -3,7 +3,9 @@ title: "Kotlin Lambda 与集合处理系统学习笔记"
 date: 2026-12-17
 category: "学习笔记"
 tags: ["Kotlin"]
-summary: "自用复习笔记"
+series: "Kotlin 系统学习"
+seriesOrder: 5
+summary: "理解函数作为一等公民的思想，掌握 Lambda、高阶函数与 filter / map / find 等函数式集合处理。"
 ---
 
 # Kotlin Lambda 与集合处理系统学习笔记
